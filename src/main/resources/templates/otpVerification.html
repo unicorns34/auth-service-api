@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>OTP Verification</title>
+    <style>
+        :root {
+            --bg: #f7f8fb;
+            --card: #ffffff;
+            --accent: #2463ff;
+            --muted: #6b7280;
+            --danger: #e02424;
+        }
+
+        body {
+            font-family: Inter, system-ui, Segoe UI, Roboto, Arial;
+            margin: 0;
+            background: var(--bg);
+            color: #111;
+        }
+
+        .wrap {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px;
+        }
+
+        .card {
+            background: var(--card);
+            width: 100%;
+            max-width: 460px;
+            border-radius: 12px;
+            box-shadow: 0 6px 24px rgba(16, 24, 40, .08);
+            padding: 28px;
+        }
+
+        h1 {
+            font-size: 20px;
+            margin: 0 0 6px;
+        }
+
+        p.lead {
+            color: var(--muted);
+            margin: 0 0 20px;
+            font-size: 14px;
+        }
+
+        .method-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .method-row button {
+            flex: 1;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #e6e9ef;
+            background: #fff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .method-row button.active {
+            border-color: var(--accent);
+            box-shadow: 0 4px 10px rgba(36, 99, 255, .08);
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: #111;
+        }
+
+        input[type="text"], input[type="tel"], input[type="email"] {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid #e6e9ef;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .otp-row {
+            display: flex;
+            gap: 8px;
+            margin: 18px 0;
+            justify-content: center;
+        }
+
+        .otp-cell {
+            width: 48px;
+            height: 56px;
+            text-align: center;
+            font-size: 24px;
+            border-radius: 8px;
+            border: 1px solid #e6e9ef;
+            background: #fafbff;
+        }
+
+        .otp-cell:focus {
+            outline: 3px solid rgba(36, 99, 255, .12);
+            border-color: var(--accent);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button.ghost {
+            background: transparent;
+            border: 1px solid #e6e9ef;
+            padding: 10px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .small {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .error {
+            color: var(--danger);
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .success {
+            color: green;
+            margin-top: 8px;
+            font-size: 13px;
+        }
+
+        .timer {
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        footer {
+            margin-top: 18px;
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        @media (max-width: 420px) {
+            .otp-cell {
+                width: 40px;
+                height: 52px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="card" role="region" aria-label="OTP verification form">
+        <h1>Hi, {firstname} Verify your account</h1>
+        <p class="lead">Enter the 6-digit code we’ll send to verify your identity.</p>
+
+        <div class="method-row" role="tablist" aria-label="Select verification method">
+            <button id="btn-phone" class="active" role="tab" aria-selected="true">Phone</button>
+            <button id="btn-email" role="tab" aria-selected="false">Email</button>
+        </div>
+
+        <div id="method-phone" class="method">
+            <label for="phone">Phone number</label>
+            <input id="phone" type="tel" inputmode="tel" placeholder="+94 77 123 4567" aria-describedby="phone-help"/>
+            <div id="phone-help" class="muted">We will send a 6-digit code to this number.</div>
+        </div>
+
+        <div id="method-email" class="method" style="display:none;">
+            <label for="email">Email address</label>
+            <input id="email" type="email" placeholder="you@example.com" aria-describedby="email-help"/>
+            <div id="email-help" class="muted">We will send a 6-digit code to this email.</div>
+        </div>
+
+        <div style="margin-top:16px;">
+            <button id="sendOtp" class="primary" aria-live="polite">Send code</button>
+            <button id="cancel" class="ghost" style="display:none">Cancel</button>
+            <div id="send-msg" class="muted" style="margin-top:10px;"></div>
+        </div>
+
+        <!-- OTP input -->
+        <div id="otp-section" style="display:none;">
+            <p class="small" style="text-align:center; margin-top:10px;">Enter the 6-digit code</p>
+            <div class="otp-row" id="otpRow" role="group" aria-label="Enter 6 digit code">
+                <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-cell" id="otp-0"
+                       aria-label="Digit 1"/>
+                <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-cell" id="otp-1"
+                       aria-label="Digit 2"/>
+                <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-cell" id="otp-2"
+                       aria-label="Digit 3"/>
+                <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-cell" id="otp-3"
+                       aria-label="Digit 4"/>
+                <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-cell" id="otp-4"
+                       aria-label="Digit 5"/>
+                <input inputmode="numeric" pattern="[0-9]*" maxlength="1" class="otp-cell" id="otp-5"
+                       aria-label="Digit 6"/>
+            </div>
+
+            <div class="actions">
+                <button id="verifyBtn" class="primary">Verify</button>
+                <button id="resendBtn" class="ghost">Resend code <span id="resendTimer" style="margin-left:8px"></span>
+                </button>
+            </div>
+
+            <div id="result" role="status" aria-live="polite"></div>
+        </div>
+
+        <footer>Tip: you can paste the full code into any input box.</footer>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // State
+        let method = 'phone'; // 'phone' or 'email'
+        let cooldown = 30; // seconds between resends
+        let resendInterval = null;
+        let lastSentAt = 0;
+
+        // Elements
+        const btnPhone = document.getElementById('btn-phone');
+        const btnEmail = document.getElementById('btn-email');
+        const methodPhone = document.getElementById('method-phone');
+        const methodEmail = document.getElementById('method-email');
+        const sendOtp = document.getElementById('sendOtp');
+        const cancelBtn = document.getElementById('cancel');
+        const sendMsg = document.getElementById('send-msg');
+        const otpSection = document.getElementById('otp-section');
+        const otpRow = document.getElementById('otpRow');
+        const verifyBtn = document.getElementById('verifyBtn');
+        const resendBtn = document.getElementById('resendBtn');
+        const resendTimer = document.getElementById('resendTimer');
+        const result = document.getElementById('result');
+        const phoneInput = document.getElementById('phone');
+        const emailInput = document.getElementById('email');
+        const otpInputs = Array.from(document.querySelectorAll('.otp-cell'));
+
+        // Switch methods
+        function setMethod(m) {
+            method = m;
+            if (m === 'phone') {
+                btnPhone.classList.add('active');
+                btnPhone.setAttribute('aria-selected', 'true');
+                btnEmail.classList.remove('active');
+                btnEmail.setAttribute('aria-selected', 'false');
+                methodPhone.style.display = '';
+                methodEmail.style.display = 'none';
+            } else {
+                btnEmail.classList.add('active');
+                btnEmail.setAttribute('aria-selected', 'true');
+                btnPhone.classList.remove('active');
+                btnPhone.setAttribute('aria-selected', 'false');
+                methodEmail.style.display = '';
+                methodPhone.style.display = 'none';
+            }
+            // Clear messages
+            sendMsg.textContent = '';
+            result.textContent = '';
+        }
+
+        btnPhone.addEventListener('click', () => setMethod('phone'));
+        btnEmail.addEventListener('click', () => setMethod('email'));
+
+        // Helper: start resend cooldown
+        function startCooldown() {
+            clearInterval(resendInterval);
+            let remaining = cooldown;
+            resendBtn.disabled = true;
+            resendTimer.textContent = `(${remaining}s)`;
+            resendInterval = setInterval(() => {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    clearInterval(resendInterval);
+                    resendBtn.disabled = false;
+                    resendTimer.textContent = '';
+                } else {
+                    resendTimer.textContent = `(${remaining}s)`;
+                }
+            }, 1000);
+        }
+
+        // Validate phone/email (basic)
+        function getContact() {
+            if (method === 'phone') {
+                const v = phoneInput.value.trim();
+                if (!v) return {ok: false, msg: 'Enter a phone number.'};
+                // Basic international phone check: starts with + and digits (or local digits)
+                if (!/^\+?[0-9\s\-()]{7,}$/.test(v)) return {ok: false, msg: 'Enter a valid phone number.'};
+                return {ok: true, type: 'phone', value: v};
+            } else {
+                const v = emailInput.value.trim();
+                if (!v) return {ok: false, msg: 'Enter an email address.'};
+                // Basic email regex
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return {ok: false, msg: 'Enter a valid email address.'};
+                return {ok: true, type: 'email', value: v};
+            }
+        }
+
+        // Send OTP (client triggers request to backend)
+        async function sendOtpRequest(isResend = false) {
+            const contact = getContact();
+            if (!contact.ok) {
+                sendMsg.textContent = contact.msg;
+                sendMsg.className = 'error';
+                return;
+            }
+            sendMsg.textContent = '';
+            sendOtp.disabled = true;
+            sendOtp.textContent = isResend ? 'Resending...' : 'Sending...';
+            result.textContent = '';
+
+            try {
+                // Example POST request: replace URL with your backend endpoint.
+                // Your backend should: accept {type:'phone'|'email', value:'...'}, generate and store OTP server-side, send SMS/email, and return success.
+                /*
+                const res = await fetch('/api/send-otp', {
+                  method:'POST',
+                  headers:{'Content-Type':'application/json'},
+                  body: JSON.stringify({ type: contact.type, value: contact.value })
+                });
+                const payload = await res.json();
+                if(!res.ok) throw new Error(payload.message || 'Failed to send OTP');
+                */
+
+                // ---- Demo mode: simulate success (remove this block in production) ----
+                await new Promise(r => setTimeout(r, 700));
+                const demo = {ok: true, message: 'OTP sent (demo)'};
+                if (!demo.ok) throw new Error(demo.message);
+                // ---------------------------------------------------------------------
+
+                sendMsg.textContent = 'Code sent. Check your device.';
+                sendMsg.className = 'success';
+                otpSection.style.display = '';
+                otpInputs.forEach(i => i.value = '');
+                otpInputs[0].focus();
+                lastSentAt = Date.now();
+                startCooldown();
+                cancelBtn.style.display = ''; // show cancel if needed
+            } catch (err) {
+                sendMsg.textContent = err.message || 'Failed to send code.';
+                sendMsg.className = 'error';
+            } finally {
+                sendOtp.disabled = false;
+                sendOtp.textContent = 'Send code';
+            }
+        }
+
+        sendOtp.addEventListener('click', () => sendOtpRequest(false));
+        resendBtn.addEventListener('click', () => {
+            // Prevent immediate re-click
+            const since = Math.floor((Date.now() - lastSentAt) / 1000);
+            if (since < cooldown) return;
+            sendOtpRequest(true);
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            otpSection.style.display = 'none';
+            sendMsg.textContent = 'Verification cancelled.';
+            sendMsg.className = 'muted';
+            cancelBtn.style.display = 'none';
+        });
+
+        // OTP input behavior: auto-focus next, backspace to previous, paste support
+        otpInputs.forEach((input, idx) => {
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !input.value) {
+                    const prev = otpInputs[idx - 1];
+                    if (prev) {
+                        prev.focus();
+                        prev.select();
+                    }
+                } else if (e.key === 'ArrowLeft') {
+                    const prev = otpInputs[idx - 1];
+                    if (prev) prev.focus();
+                } else if (e.key === 'ArrowRight') {
+                    const next = otpInputs[idx + 1];
+                    if (next) next.focus();
+                } else if (e.key >= '0' && e.key <= '9') {
+                    // allow numeric entry
+                } else if (e.key === 'v' && (e.ctrlKey || e.metaKey)) {
+                    // allow paste via ctrl/cmd+v
+                } else if (e.key.length === 1) {
+                    // block other characters
+                    if (!/^[0-9]$/.test(e.key)) e.preventDefault();
+                }
+            });
+
+            input.addEventListener('input', (e) => {
+                const val = input.value.replace(/\D/g, '').slice(0, 1);
+                input.value = val;
+                if (val) {
+                    const next = otpInputs[idx + 1];
+                    if (next) next.focus();
+                }
+            });
+
+            // Paste support: if user pastes full code, spread to inputs
+            input.addEventListener('paste', (e) => {
+                e.preventDefault();
+                const text = (e.clipboardData || window.clipboardData).getData('text') || '';
+                const digits = text.replace(/\D/g, '').slice(0, 6).split('');
+                if (digits.length === 0) return;
+                for (let i = 0; i < 6; i++) {
+                    otpInputs[i].value = digits[i] || '';
+                }
+                // focus last filled or verify automatically
+                const lastFilledIndex = Math.min(digits.length - 1, 5);
+                otpInputs[Math.max(0, lastFilledIndex)].focus();
+            });
+        });
+
+        // Build OTP string
+        function getOtpValue() {
+            return otpInputs.map(i => i.value || '').join('');
+        }
+
+        // Verify OTP (send to backend)
+        async function verifyOtp() {
+            const code = getOtpValue();
+            result.textContent = '';
+            if (code.length !== 6 || !/^[0-9]{6}$/.test(code)) {
+                result.className = 'error';
+                result.textContent = 'Enter the 6-digit code.';
+                return;
+            }
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Verifying...';
+
+            try {
+                const contact = getContact();
+                if (!contact.ok) {
+                    result.className = 'error';
+                    result.textContent = contact.msg;
+                    return;
+                }
+
+                // Example POST to verify endpoint: replace '/api/verify-otp' with your backend.
+                /*
+                const res = await fetch('/api/verify-otp', {
+                  method:'POST',
+                  headers:{'Content-Type':'application/json'},
+                  body: JSON.stringify({ type: contact.type, value: contact.value, code })
+                });
+                const payload = await res.json();
+                if(!res.ok) throw new Error(payload.message || 'Invalid code');
+                */
+
+                // ---- Demo mode: accept '123456' as success ----
+                await new Promise(r => setTimeout(r, 600));
+                if (code !== '123456') throw new Error('Invalid code (demo). Use 123456 for demo success.');
+                // ---------------------------------------------------------------------
+
+                result.className = 'success';
+                result.textContent = 'Verified! Redirecting...';
+                // TODO: on success, redirect or call next steps
+                // window.location.href = '/dashboard';
+            } catch (err) {
+                result.className = 'error';
+                result.textContent = err.message || 'Verification failed.';
+            } finally {
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify';
+            }
+        }
+
+        verifyBtn.addEventListener('click', verifyOtp);
+
+        // Accessibility: allow Enter to send/verify
+        [phoneInput, emailInput].forEach(el => {
+            el.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') sendOtpRequest(false);
+            });
+        });
+
+        otpInputs[5].addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                verifyOtp();
+            }
+        });
+
+        // Initialize
+        setMethod('phone');
+
+        // Expose for debugging (optional)
+        window._otp = {
+            startCooldown, sendOtpRequest, verifyOtp, getOtpValue
+        };
+
+    })();
+</script>
+</body>
+</html>
